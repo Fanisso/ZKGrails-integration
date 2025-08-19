@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zk>
+    <window title="Demonstração ZK + Grails" border="normal" width="600px" height="400px">
+        <vbox spacing="10px" style="padding: 20px;">
+            <label value="Esta é uma página ZK funcionando dentro do Grails!" style="font-size: 18px; font-weight: bold;"/>
+            
+            <separator/>
+            
+            <hbox spacing="10px">
+                <label value="Digite seu nome:"/>
+                <textbox id="nameBox" width="200px"/>
+                <button id="greetBtn" label="Cumprimentar"/>
+            </hbox>
+            
+            <label id="greetingLabel" style="color: blue; font-size: 16px;"/>
+            
+            <separator/>
+            
+            <grid width="500px">
+                <columns>
+                    <column label="Framework" width="200px"/>
+                    <column label="Versão"/>
+                    <column label="Descrição"/>
+                </columns>
+                <rows>
+                    <row>
+                        <label value="Grails"/>
+                        <label value="6.2.3"/>
+                        <label value="Framework web baseado em Groovy"/>
+                    </row>
+                    <row>
+                        <label value="ZK"/>
+                        <label value="10.2.1"/>
+                        <label value="Framework de UI rica para Java"/>
+                    </row>
+                    <row>
+                        <label value="Spring Boot"/>
+                        <label value="2.7.x"/>
+                        <label value="Base do Grails"/>
+                    </row>
+                </rows>
+            </grid>
+            
+            <separator/>
+            
+            <hbox spacing="10px">
+                <button id="backBtn" label="Voltar para Grails"/>
+                <button id="refreshBtn" label="Atualizar Página"/>
+            </hbox>
+        </vbox>
+        
+        <zscript><![CDATA[
+            greetBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                    String name = nameBox.getValue();
+                    if (name != null && !name.trim().isEmpty()) {
+                        greetingLabel.setValue("Olá, " + name + "! Bem-vindo à integração Grails + ZK!");
+                    } else {
+                        greetingLabel.setValue("Por favor, digite seu nome primeiro.");
+                    }
+                }
+            });
+            
+            backBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                    execution.sendRedirect("/home/index");
+                }
+            });
+            
+            refreshBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                    nameBox.setValue("");
+                    greetingLabel.setValue("");
+                }
+            });
+        ]]></zscript>
+    </window>
+</zk>
+

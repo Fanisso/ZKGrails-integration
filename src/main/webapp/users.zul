@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zk>
+    <window title="Gerenciamento de Usuários - Integração Grails + ZK" border="normal" width="800px" height="600px">
+        <vbox spacing="10px" style="padding: 20px;">
+            <label value="Gerenciamento de Usuários" style="font-size: 20px; font-weight: bold;"/>
+            <label value="Esta página demonstra a integração entre ZK e os serviços do Grails" style="color: gray;"/>
+            
+            <separator/>
+            
+            <!-- Formulário para adicionar usuário -->
+            <groupbox title="Adicionar Novo Usuário">
+                <grid>
+                    <columns>
+                        <column width="100px"/>
+                        <column/>
+                    </columns>
+                    <rows>
+                        <row>
+                            <label value="Nome:"/>
+                            <textbox id="nameInput" width="300px" placeholder="Digite o nome do usuário"/>
+                        </row>
+                        <row>
+                            <label value="Email:"/>
+                            <textbox id="emailInput" width="300px" placeholder="Digite o email do usuário"/>
+                        </row>
+                        <row>
+                            <cell colspan="2">
+                                <hbox spacing="10px">
+                                    <button id="addUserBtn" label="Adicionar Usuário"/>
+                                    <button id="clearBtn" label="Limpar"/>
+                                </hbox>
+                            </cell>
+                        </row>
+                    </rows>
+                </grid>
+            </groupbox>
+            
+            <separator/>
+            
+            <!-- Lista de usuários -->
+            <groupbox title="Lista de Usuários">
+                <vbox>
+                    <hbox spacing="10px">
+                        <button id="refreshBtn" label="Atualizar Lista"/>
+                        <button id="backBtn" label="Voltar ao Início"/>
+                    </hbox>
+                    <listbox id="usersList" height="200px">
+                        <listhead>
+                            <listheader label="ID" width="50px"/>
+                            <listheader label="Nome" width="200px"/>
+                            <listheader label="Email" width="250px"/>
+                            <listheader label="Data Criação" width="150px"/>
+                            <listheader label="Ações" width="100px"/>
+                        </listhead>
+                    </listbox>
+                </vbox>
+            </groupbox>
+            
+            <label id="statusLabel" style="color: green; font-weight: bold;"/>
+        </vbox>
+        
+        <zscript><![CDATA[
+            import grails.zk.integration.UserService
+            import grails.zk.integration.User
+            import org.springframework.context.ApplicationContext
+            import org.springframework.web.context.support.WebApplicationContextUtils
+            
+            // Obter o contexto Spring e o serviço
+            ApplicationContext ctx = WebApplicationContextUtils.getWebApplicationContext(session.getWebApp().getServletContext())
+            UserService userService = ctx.getBean("userService")
+            
+            // Função para carregar usuários
+            void loadUsers() {
+                usersList.getItems().clear()
+                List users = userService.getAllUsers()
+                
+                for (User user : users) {
+                    Listitem item = new Listitem()
+                    item.appendChild(new Listcell(user.id.toString()))
+                    item.appendChild(new Listcell(user.name))
+                    item.appendChild(new Listcell(user.email))
+                    item.appendChild(new Listcell(user.dateCreated.format("dd/MM/yyyy HH:mm")))
+                    
+                    Listcell actionCell = new Listcell()
+                    Button deleteBtn = new Button("Excluir")
+                    deleteBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                        public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                            if (userService.deleteUser(user.id)) {
+                                statusLabel.setValue("Usuário excluído com sucesso!")
+                                loadUsers()
+                            } else {
+                                statusLabel.setValue("Erro ao excluir usuário.")
+                                statusLabel.setStyle("color: red; font-weight: bold;")
+                            }
+                        }
+                    })
+                    actionCell.appendChild(deleteBtn)
+                    item.appendChild(actionCell)
+                    
+                    usersList.appendChild(item)
+                }
+                
+                if (users.isEmpty()) {
+                    Listitem item = new Listitem()
+                    item.appendChild(new Listcell(""))
+                    item.appendChild(new Listcell("Nenhum usuário encontrado"))
+                    item.appendChild(new Listcell(""))
+                    item.appendChild(new Listcell(""))
+                    item.appendChild(new Listcell(""))
+                    usersList.appendChild(item)
+                }
+            }
+            
+            // Carregar usuários inicialmente
+            loadUsers()
+            
+            // Event listeners
+            addUserBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                    String name = nameInput.getValue()
+                    String email = emailInput.getValue()
+                    
+                    if (name != null && !name.trim().isEmpty() && email != null && !email.trim().isEmpty()) {
+                        try {
+                            User user = userService.saveUser(name.trim(), email.trim())
+                            if (user && !user.hasErrors()) {
+                                statusLabel.setValue("Usuário adicionado com sucesso!")
+                                statusLabel.setStyle("color: green; font-weight: bold;")
+                                nameInput.setValue("")
+                                emailInput.setValue("")
+                                loadUsers()
+                            } else {
+                                statusLabel.setValue("Erro ao salvar usuário. Verifique se o email já não está em uso.")
+                                statusLabel.setStyle("color: red; font-weight: bold;")
+                            }
+                        } catch (Exception e) {
+                            statusLabel.setValue("Erro: " + e.getMessage())
+                            statusLabel.setStyle("color: red; font-weight: bold;")
+                        }
+                    } else {
+                        statusLabel.setValue("Por favor, preencha todos os campos.")
+                        statusLabel.setStyle("color: red; font-weight: bold;")
+                    }
+                }
+            })
+            
+            clearBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                    nameInput.setValue("")
+                    emailInput.setValue("")
+                    statusLabel.setValue("")
+                }
+            })
+            
+            refreshBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                    loadUsers()
+                    statusLabel.setValue("Lista atualizada!")
+                    statusLabel.setStyle("color: green; font-weight: bold;")
+                }
+            })
+            
+            backBtn.addEventListener("onClick", new org.zkoss.zk.ui.event.EventListener() {
+                public void onEvent(org.zkoss.zk.ui.event.Event event) throws Exception {
+                    execution.sendRedirect("/home/index")
+                }
+            })
+        ]]></zscript>
+    </window>
+</zk>
+
